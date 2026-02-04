@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenZ | Article Hub</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #ffffff;
+            --text: #1f2937;
+            --card: #f3f4f6;
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme='dark'] {
+            --bg: #111827;
+            --text: #f9fafb;
+            --card: #1f2937;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            transition: var(--transition);
+            overflow-x: hidden;
+        }
+
+        /* Navbar & Header */
+        nav {
+            padding: 1.5rem 10%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .logo { font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+
+        .search-bar {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            border: 2px solid var(--primary);
+            outline: none;
+            background: transparent;
+            color: var(--text);
+        }
+
+        /* Animasi Slide */
+        .slide-up {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: var(--transition);
+        }
+
+        .slide-up.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Container & Grid */
+        .container { width: 80%; margin: 2rem auto; }
+
+        .article-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+        }
+
+        .card:hover { transform: scale(1.03); }
+        .card img { width: 100%; border-radius: 10px; margin-bottom: 1rem; }
+
+        /* Form Membuat Artikel */
+        .create-post {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 20px;
+            margin-bottom: 3rem;
+        }
+
+        input, textarea {
+            width: 100%;
+            margin-bottom: 1rem;
+            padding: 0.8rem;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .theme-toggle {
+            cursor: pointer;
+            font-size: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo">GenZ.</div>
+    <div>
+        <input type="text" id="searchInput" class="search-bar" placeholder="Cari artikel..." onkeyup="searchArticle()">
+        <span class="theme-toggle" onclick="toggleTheme()">🌓</span>
+    </div>
+</nav>
+
+<div class="container">
+    <section class="create-post slide-up">
+        <h3>Buat Artikel Baru ✍️</h3>
+        <br>
+        <input type="text" id="titleInput" placeholder="Judul Artikel">
+        <textarea id="contentInput" rows="4" placeholder="Apa yang kamu pikirkan?"></textarea>
+        <input type="file" id="imageInput" accept="image/*">
+        <button class="btn" onclick="addArticle()">Publish Sekarang</button>
+    </section>
+
+    <div id="articleGrid" class="article-grid">
+        </div>
+</div>
+
+<script>
+    // 1. Data Mock (Awal)
+    let articles = [
+        {
+            title: "Masa Depan AI di 2026",
+            content: "AI semakin menyatu dengan kehidupan sehari-hari...",
+            image: "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=500"
+        },
+        {
+            title: "Gaya Hidup Minimalis",
+            content: "Kenapa sedikit itu justru lebih banyak bagi Gen Z...",
+            image: "https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?w=500"
+        }
+    ];
+
+    // 2. Render Artikel
+    function renderArticles(data = articles) {
+        const grid = document.getElementById('articleGrid');
+        grid.innerHTML = '';
+        
+        data.forEach((art, index) => {
+            grid.innerHTML += `
+                <div class="card slide-up active">
+                    <img src="${art.image}" alt="img">
+                    <h2>${art.title}</h2>
+                    <p>${art.content.substring(0, 100)}...</p>
+                    <hr style="margin: 1rem 0; opacity: 0.2">
+                    <div class="comments">
+                        <small>Komentar:</small>
+                        <div id="comment-list-${index}"></div>
+                        <input type="text" placeholder="Tulis komentar..." 
+                               onkeypress="if(event.key === 'Enter') addComment(this, ${index})">
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // 3. Tambah Artikel (Upload & Gambar)
+    function addArticle() {
+        const title = document.getElementById('titleInput').value;
+        const content = document.getElementById('contentInput').value;
+        const imageFile = document.getElementById('imageInput').files[0];
+        
+        if(!title || !content) return alert("Isi judul dan konten!");
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const newArt = {
+                title,
+                content,
+                image: e.target.result || "https://via.placeholder.com/500"
+            };
+            articles.unshift(newArt);
+            renderArticles();
+            // Reset Form
+            document.getElementById('titleInput').value = '';
+            document.getElementById('contentInput').value = '';
+        };
+
+        if(imageFile) {
+            reader.readAsDataURL(imageFile);
+        } else {
+            reader.onload({target: {result: "https://via.placeholder.com/500"}});
+        }
+    }
+
+    // 4. Fitur Cari
+    function searchArticle() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = articles.filter(a => a.title.toLowerCase().includes(query));
+        renderArticles(filtered);
+    }
+
+    // 5. Fitur Komentar
+    function addComment(input, id) {
+        const list = document.getElementById(`comment-list-${id}`);
+        const p = document.createElement('p');
+        p.innerHTML = `<strong>User:</strong> ${input.value}`;
+        p.style.fontSize = "0.8rem";
+        list.appendChild(p);
+        input.value = '';
+    }
+
+    // 6. Atur Warna Tema (Dark/Light)
+    function toggleTheme() {
+        const body = document.body;
+        const current = body.getAttribute('data-theme');
+        body.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+    }
+
+    // Animasi Scroll
+    window.addEventListener('scroll', () => {
+        document.querySelectorAll('.slide-up').forEach(el => {
+            if(el.getBoundingClientRect().top < window.innerHeight - 50) {
+                el.classList.add('active');
+            }
+        });
+    });
+
+    // Jalankan pertama kali
+    window.onload = () => {
+        renderArticles();
+        setTimeout(() => document.querySelector('.create-post').classList.add('active'), 100);
+    };
+</script>
+
+</body>
+</html>
